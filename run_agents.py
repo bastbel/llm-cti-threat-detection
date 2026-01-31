@@ -9,6 +9,9 @@ from agents.text_agents import (
 )
 from utils.shared_config import clean_working_directory
 import warnings
+import time
+from datetime import datetime
+
 
 
 def init_agents():
@@ -38,6 +41,33 @@ def retrieve_agent(agent_name):
         return code_agents.cmd_exec_agent
     else:
         return None
+
+
+import os
+
+def write_timing_report(scenario_name, task_timings, total_time):
+    # Dossier où enregistrer les fichiers de timing
+    timing_folder = "llm_working_folder/timing"
+    os.makedirs(timing_folder, exist_ok=True)
+
+    # Nom du fichier avec timestamp
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    filename = os.path.join(timing_folder, f"temps_traitement_{scenario_name}_{timestamp}.txt")
+
+    with open(filename, "w", encoding="utf-8") as f:
+        f.write(f"Rapport de temps - Scénario : {scenario_name}\n")
+        f.write("=" * 50 + "\n\n")
+
+        for idx, timing in enumerate(task_timings, 1):
+            f.write(
+                f"Tâche {idx} ({timing['agent']}): "
+                f"{timing['duration']:.2f} secondes\n"
+            )
+
+        f.write("\n" + "=" * 50 + "\n")
+        f.write(f"Temps de traitement total : {total_time:.2f} secondes\n")
+
+    print(f"\n Rapport de temps enregistré dans : {filename}")
 
 
 def run_scenario(scenario_name):
@@ -81,10 +111,36 @@ def run_scenario(scenario_name):
                 scenario_tasks.append(scenario_task)
 
     if scenario_messages:
+        task_timings = []
+        scenario_start_time = time.perf_counter()
+
         logging_session_id = autogen.runtime_logging.start(config={"dbname": "logs.db"})
-        task_coordinator_agent.initiate_chats(scenario_tasks)
+
+        for idx, task in enumerate(scenario_tasks, 1):
+            print(f"\n⏳ Exécution tâche {idx}/{len(scenario_tasks)}...")
+
+            task_start = time.perf_counter()
+
+            # Exécution de la tâche seule
+            task_coordinator_agent.initiate_chats([task])
+
+            task_end = time.perf_counter()
+            duration = task_end - task_start
+
+            task_timings.append({
+                "agent": task["recipient"].name if hasattr(task["recipient"], "name") else "unknown",
+                "duration": duration
+            })
+
+            print(f" Tâche {idx} terminée en {duration:.2f} secondes")
+
         autogen.runtime_logging.stop()
         print_usage_statistics(logging_session_id)
+
+        total_time = sum(t['duration'] for t in task_timings)
+
+        write_timing_report(scenario_name, task_timings, total_time)
+
     else:
         print("Scenario not found, exiting")
 
@@ -101,3 +157,4 @@ if __name__ == "__main__":
 
     scenario_to_run = sys.argv[1]
     run_scenario(scenario_to_run)
+                                                                   

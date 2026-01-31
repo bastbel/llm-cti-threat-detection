@@ -1,0 +1,10 @@
+{
+  "TTP_REPORT_TO_TECHNIQUES": [
+    {
+      "message": "Download the HTML report at https://attack.mitre.org/software/S1100/ ",
+      "summary_method": "last_msg",
+      "carryover": "Replace this placeholder with all the MITRE techniques extracted from the downloaded report.",
+      "agent": "internet_agent"
+    }
+  ]
+}

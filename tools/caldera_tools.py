@@ -5,13 +5,18 @@ import json
 import utils.constants
 from time import sleep
 import base64
-from autogen.agentchat.contrib.capabilities.context_handling import (
-    truncate_str_to_tokens,
-)
 import requests
 
 
 CALDERA_WORKING_FOLDER = utils.constants.LLM_WORKING_FOLDER + "/caldera"
+
+def truncate_str_to_tokens(s: str, max_tokens: int) -> str:
+    """Truncate a string to a maximum number of tokens using tiktoken."""
+    enc = tiktoken.get_encoding("cl100k_base")
+    tokens = enc.encode(s)
+    if len(tokens) <= max_tokens:
+        return s
+    return enc.decode(tokens[:max_tokens])
 
 
 def caldera_api_method_details(
@@ -115,7 +120,7 @@ def caldera_service_list(
     return caldera_execute_command_on_agent(
         agent_paw,
         operation_id,
-        "Get-WmiObject Win32_Service | Where-Object { ($_.State -eq 'Running') -and ($_.PathName -like '*Program Files*') } | Select-Object Name, PathName",
+        "Get-WmiObject Win32_Service | Where-Object { ($.State -eq 'Running') -and ($.PathName -like 'Program Files') } | Select-Object Name, PathName",
     )
 
 
@@ -341,8 +346,12 @@ def caldera_add_abilities_to_adversary_profile(
     str,
     "The output of the Caldera API",
 ]:
-    atomic_ordering = json.dumps(atomic_ordering)
-    command_to_run = f"curl -H 'KEY: {utils.constants.CALDERA_API_KEY}'  -H 'accept: application/json' -H 'Content-Type: application/json' -X PATCH -sS {utils.constants.CALDERA_SERVER}/api/v2/adversaries/{adversary_id} -d '{{\"atomic_ordering\": {atomic_ordering} }}'"
+    #atomic_ordering = json.dumps(atomic_ordering)
+    #if len(atomic_ordering) > 0 and isinstance(atomic_ordering[0], dict) and "id" in atomic_ordering[0]:
+    #    atomic_ordering = [a["id"] for a in atomic_ordering]
+
+    atomic_ordering_json = json.dumps(atomic_ordering)
+    command_to_run = f"curl -H 'KEY: {utils.constants.CALDERA_API_KEY}'  -H 'accept: application/json' -H 'Content-Type: application/json' -X PATCH -sS {utils.constants.CALDERA_SERVER}/api/v2/adversaries/{adversary_id} -d '{{\"atomic_ordering\": {atomic_ordering_json} }}'"
 
     try:
         output = subprocess.check_output(
@@ -391,7 +400,11 @@ def match_techniques_to_caldera_abilities(
     if res.status_code == 200:
         caldera_abilities = res.json()
 
+
+   
+
     matched_abilities = []
+    
 
     for caldera_ability in caldera_abilities:
         for report_technique in report_techniques:
@@ -412,5 +425,8 @@ def match_techniques_to_caldera_abilities(
                     matched_abilities.append(caldera_ability)
             except:
                 pass
+
+        
+
 
     return str(matched_abilities)

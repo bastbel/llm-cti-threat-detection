@@ -81,7 +81,7 @@ actions = {
     ],
     "TTP_REPORT_TO_TECHNIQUES": [
         {
-            "message": "Download the HTML report at https://www.microsoft.com/en-us/security/blog/2024/04/22/analyzing-forest-blizzards-custom-post-compromise-tool-for-exploiting-cve-2022-38028-to-obtain-credentials/",
+            "message": "Download the HTML report at https://www.oracle.com/security-alerts/alert-cve-2025-61882.html",
             "summary_method": "last_msg",
             "carryover": "Replace this placeholder with all the MITRE techniques extracted from the downloaded report.",
             "agent": "internet_agent",

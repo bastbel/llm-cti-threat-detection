@@ -1,6 +1,6 @@
 from autogen import ConversableAgent
 from utils.shared_config import llm_config
-from tools.web_tools import download_web_page, detect_telemetry_gaps
+from tools.web_tools import download_web_page, detect_telemetry_gaps, download_pdf_report
 from agents.coordinator_agents import task_coordinator_agent
 
 text_analyst_agent = ConversableAgent(
@@ -30,6 +30,7 @@ internet_agent = ConversableAgent(
 )
 
 
+
 def register_tools():
     # Download a web page
 
@@ -37,6 +38,16 @@ def register_tools():
         name="download_web_page",
         description="Download the content of a web page and return it as a string. Only for text content such as markdown pages.",
     )(download_web_page)
+
+    internet_agent.register_for_llm(
+        name="download_pdf_report",
+        description="Download the content of a PDF report and return it as text",
+    )(download_pdf_report)
+
+    task_coordinator_agent.register_for_execution(
+        name="download_pdf_report"
+    )(download_pdf_report)
+
 
     task_coordinator_agent.register_for_execution(name="download_web_page")(
         download_web_page
